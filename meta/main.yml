@@ -12,18 +12,15 @@ galaxy_info:
   platforms:
     - name: Ubuntu
       versions:
-        - 18.04
-        - 22.04
-        - 24.04
-        - 26.04
+        - jammy  # 22.04 LTS
+        - noble  # 24.04 LTS
+        - resolute  # 26.04 LTS
     - name: Debian
       versions:
-        - 8.0
-        - 9.0
-        - 10
-        - 11
-        - 12
-        - 13
+        - buster  # 10
+        - bullseye  # 11
+        - bookworm  # 12
+        - trixie  # 13
 
   galaxy_tags:
     - ssh
