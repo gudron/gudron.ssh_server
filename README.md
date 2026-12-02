@@ -1,38 +1,96 @@
-Role Name
-=========
+# gudron.ssh_server
 
-A brief description of the role goes here.
+Ansible role for configuring the OpenSSH server (`sshd`). The role
+renders `/etc/ssh/sshd_config` from a template, validates it with
+`sshd -T` before applying and reloads the ssh service when the
+configuration changes.
 
-Requirements
-------------
+The role does **not** install `openssh-server` — the package must be
+present on the target host.
 
-Any pre-requisites that may not be covered by Ansible itself or the role should be mentioned here. For instance, if the role uses the EC2 module, it may be a good idea to mention in this section that the boto package is required.
+## Requirements
 
-Role Variables
---------------
+- ansible-core >= 2.4 (see `meta/main.yml`)
+- `openssh-server` installed on the target host
+- root privileges on the target host (the role manages
+  `/etc/ssh/sshd_config` and the ssh service)
 
-A description of the settable variables for this role should go here, including any variables that are in defaults/main.yml, vars/main.yml, and any variables that can/should be set via parameters to the role. Any variables that are read from other roles and/or the global scope (ie. hostvars, group vars, etc.) should be mentioned here as well.
+## Supported platforms
 
-Dependencies
-------------
+- Ubuntu 22.04 (jammy), 24.04 (noble), 26.04 (resolute)
+- Debian 10 (buster), 11 (bullseye), 12 (bookworm), 13 (trixie)
 
-A list of other roles hosted on Galaxy should go here, plus any details in regards to parameters that may need to be set for other roles, or variables that are used from other roles.
+Earlier releases (Ubuntu 18.04, Debian 8/9) were dropped consciously:
+there are no maintained container images suitable for testing them,
+so support for those platforms can no longer be verified.
 
-Example Playbook
-----------------
+## Role variables
 
-Including an example of how to use your role (for instance, with variables passed in as parameters) is always nice for users too:
+Variables from `defaults/main.yml` (override them as needed):
 
-    - hosts: servers
-      roles:
-         - { role: username.rolename, x: 42 }
+| Variable                            | Default | Description                                  |
+|-------------------------------------|---------|----------------------------------------------|
+| `ssh_port`                          | `1122`  | Port sshd listens on                         |
+| `ssh_permit_root_login`             | `"no"`  | Value of `PermitRootLogin`                   |
+| `ssh_permit_empty_password`         | `"no"`  | Value of `PermitEmptyPasswords`              |
+| `ssh_permit_password_authentication`| `"no"`  | Value of `PasswordAuthentication`            |
 
-License
--------
+Internal variables from `vars/` (normally not overridden):
 
-BSD
+- `os_distribution` — detected distribution name, selects the
+  OS-specific variable file
+- `service_name` — name of the ssh service (`ssh` or `sshd`,
+  depending on the OS)
 
-Author Information
-------------------
+## Dependencies
 
-An optional section for the role authors to include contact information, or a website (HTML is not allowed).
+None.
+
+## Example playbook
+
+```yaml
+- hosts: servers
+  roles:
+    - role: gudron.ssh_server
+      vars:
+        ssh_port: 2222
+        ssh_permit_root_login: "no"
+```
+
+## Testing
+
+The role is tested with [molecule](https://molecule.readthedocs.io/)
+using the docker driver. Each supported platform runs in a
+systemd-enabled container, so the service reload path is exercised
+for real.
+
+Requirements: docker daemon, `molecule` and
+`molecule-plugins[docker]`:
+
+```bash
+pip install molecule molecule-plugins[docker]
+```
+
+Run the full test cycle (create, prepare, converge, idempotence,
+verify, destroy) from the role root:
+
+```bash
+molecule test
+```
+
+Individual steps can be run separately, e.g.:
+
+```bash
+molecule create
+molecule converge
+molecule verify
+molecule destroy
+```
+
+## License
+
+Apache
+
+## Author Information
+
+Alex V Kotelnikov
