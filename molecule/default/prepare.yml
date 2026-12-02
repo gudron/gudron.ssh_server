@@ -1,0 +1,78 @@
+---
+- name: Prepare
+  hosts: all
+  tasks:
+    # Debian 10 (buster) and 11 (bullseye) are moved off the regular
+    # mirrors, so their packages are fetched from archive.debian.org.
+    - name: Switch apt sources to archive.debian.org on archived Debian releases
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          deb http://archive.debian.org/debian {{ ansible_distribution_release }} main
+      when:
+        - ansible_distribution == 'Debian'
+        - ansible_distribution_major_version is version('12', '<')
+
+    - name: Disable apt Release file expiration checks for archived repositories
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/99archive-expired-releases
+        owner: root
+        group: root
+        mode: '0644'
+        content: 'Acquire::Check-Valid-Until "false";'
+      when:
+        - ansible_distribution == 'Debian'
+        - ansible_distribution_major_version is version('12', '<')
+
+    # Recommends are disabled: on Debian 11 the recommended policykit-1
+    # resolves its PAM alternative to libpam-elogind/elogind, which
+    # conflicts with systemd and makes apt plan to remove systemd (dpkg
+    # then refuses, rc=100). openssh-server only needs its Depends.
+    - name: Install openssh-server
+      ansible.builtin.apt:
+        install_recommends: false
+        name: openssh-server
+        state: present
+        update_cache: true
+
+    # Ubuntu 24.04+ enables SSH socket activation (ssh.socket) when
+    # openssh-server is installed: systemd then binds port 22 itself and
+    # the Port directive from the role-rendered sshd_config is never
+    # honored, so sshd keeps listening on 22 instead of the configured
+    # port. Stopping and disabling the socket unit removes both its boot
+    # activation and the Requires edge it adds to ssh.service (the
+    # vendor unit declares RequiredBy=ssh.service), letting ssh.service
+    # bind the configured port directly. Disabling is used instead of
+    # masking: a masked socket can no longer be detached from the
+    # service, which would make ssh.service unstartable. The unit
+    # presence is detected by its vendor file because service_facts
+    # reports only *.service units on ansible-core 2.15; platforms
+    # without the unit (Debian, Ubuntu 22.04) skip this step.
+    - name: Check whether the ssh.socket unit exists
+      ansible.builtin.stat:
+        path: /usr/lib/systemd/system/ssh.socket
+      register: ssh_socket_unit_file
+
+    - name: Disable SSH socket activation when the ssh.socket unit exists
+      ansible.builtin.systemd_service:
+        enabled: false
+        name: ssh.socket
+        state: stopped
+      when: ssh_socket_unit_file.stat.exists
+
+    - name: Ensure sshd privilege separation directory exists
+      ansible.builtin.file:
+        path: /run/sshd
+        owner: root
+        group: root
+        mode: '0755'
+        state: directory
+
+    - name: Ensure ssh service is started and enabled
+      ansible.builtin.service:
+        name: ssh
+        state: started
+        enabled: true

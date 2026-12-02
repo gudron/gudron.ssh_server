@@ -1,0 +1,7 @@
+---
+- name: Converge
+  hosts: all
+  vars:
+    ssh_port: 2222
+  roles:
+    - role: gudron.ssh_server
