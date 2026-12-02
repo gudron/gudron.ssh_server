@@ -1,3 +1,2 @@
 ---
-os_distribution: "{{ ansible_distribution | default(ansible_os_family) }}"
-# vars file for gudron.ssh
+os_distribution: '{{ ansible_distribution | default(ansible_os_family) }}'
