@@ -2,10 +2,7 @@
 
 Port {{ ssh_port }}
 
-Protocol 2
-
 HostKey /etc/ssh/ssh_host_rsa_key
-HostKey /etc/ssh/ssh_host_dsa_key
 HostKey /etc/ssh/ssh_host_ecdsa_key
 HostKey /etc/ssh/ssh_host_ed25519_key
 
@@ -26,7 +23,7 @@ IgnoreUserKnownHosts no
 
 PermitEmptyPasswords {{ ssh_permit_empty_password }}
 
-ChallengeResponseAuthentication no
+KbdInteractiveAuthentication no
 
 PasswordAuthentication {{ ssh_permit_password_authentication }}
 
